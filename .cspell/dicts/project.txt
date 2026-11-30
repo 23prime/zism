@@ -13,3 +13,4 @@ flate
 reqwest
 rustls
 oneline
+rsplit

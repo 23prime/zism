@@ -60,7 +60,7 @@ fn run(args: &Args) -> Result<()> {
         let sessions = zellij::list_sessions()?;
         let has_sessions = !sessions.is_empty();
 
-        ui::print_sessions(&sessions);
+        ui::print_sessions("Active sessions:", &sessions);
 
         match ui::select_action(has_sessions)? {
             Action::Create => {
@@ -108,6 +108,21 @@ fn run(args: &Args) -> Result<()> {
                 zellij::delete_session(&session)?;
                 println!("Deleted session '{session}'");
             },
+            Action::Prune => {
+                let sessions = zellij::list_exited_sessions()?;
+                if sessions.is_empty() {
+                    println!("No exited sessions to prune");
+                    continue;
+                }
+                ui::print_sessions("Exited sessions:", &sessions);
+                if !ui::confirm_prune(Action::Prune)? {
+                    continue;
+                }
+                zellij::prune_sessions()?;
+                for session in &sessions {
+                    println!("Deleted session '{session}'");
+                }
+            }
             Action::Exit => {
                 println!("See you next session!");
                 break;

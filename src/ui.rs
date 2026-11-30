@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use inquire::ui::{Attributes, Color, RenderConfig, StyleSheet};
 use inquire::validator::Validation;
-use inquire::{Autocomplete, CustomUserError, Select, Text};
+use inquire::{Autocomplete, Confirm, CustomUserError, Select, Text};
 
 use crate::action::Action;
 
@@ -26,6 +26,7 @@ pub fn available_actions(has_sessions: bool) -> Vec<Action> {
             Action::Create,
             Action::Attach,
             Action::Delete,
+            Action::Prune,
             Action::Exit,
         ]
     } else {
@@ -33,11 +34,11 @@ pub fn available_actions(has_sessions: bool) -> Vec<Action> {
     }
 }
 
-pub fn print_sessions(sessions: &[String]) {
+pub fn print_sessions(heading: &str, sessions: &[String]) {
     if sessions.is_empty() {
         return;
     }
-    println!("Active sessions:");
+    println!("{heading}");
     for s in sessions {
         println!("- {s}");
     }
@@ -62,6 +63,14 @@ pub fn select_session(sessions: &[String], action: Action) -> Result<Option<Stri
         .with_vim_mode(true)
         .prompt_skippable()?;
     Ok(answer)
+}
+
+pub fn confirm_prune(action: Action) -> Result<bool> {
+    let answer = Confirm::new("Prune these sessions?")
+        .with_render_config(action.render_config())
+        .with_default(false)
+        .prompt_skippable()?;
+    Ok(answer.unwrap_or(false))
 }
 
 pub fn input_session_name(action: Action) -> Result<Option<String>> {
@@ -233,6 +242,7 @@ mod tests {
                 Action::Create,
                 Action::Attach,
                 Action::Delete,
+                Action::Prune,
                 Action::Exit,
             ]
         );

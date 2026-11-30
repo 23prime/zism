@@ -14,7 +14,7 @@ This file provides guidance to AI coding agents when working with code in this r
 ## Project Overview
 
 zism (Zellij Interactive Session Manager) is a CLI tool for interactively managing Zellij sessions.
-It runs outside of Zellij sessions and provides interactive create, attach, and delete operations.
+It runs outside of Zellij sessions and provides interactive create, attach, delete, and prune operations.
 
 - Language: Rust (edition 2024)
 - Uses `clap` (derive) for CLI argument parsing (e.g. `--page-size`)
@@ -66,7 +66,7 @@ mise run rs-check   # includes cargo test
 ```
 
 - Separate testable pure logic from external command execution and interactive UI
-  - `parse_sessions`, `build_*_args`: Command output parsing and argument construction
+  - `parse_sessions`, `parse_exited_sessions`, `build_*_args`: Command output parsing and argument construction
   - `available_actions`: Action candidates based on session availability
   - `is_inside_zellij`: Check if running inside a Zellij session
   - `is_inside_guake`: Check if running inside a Guake terminal
