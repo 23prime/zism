@@ -23,10 +23,13 @@ It runs outside of Zellij sessions and provides interactive create, attach, dele
 
 ```txt
 src/
-├── main.rs      # Entry point and main flow
-├── guake.rs     # Guake terminal integration (tab renaming)
-├── zellij.rs    # Zellij command wrapper (parsing, arg building, execution)
-└── ui.rs        # Interactive prompts using inquire (Action enum, selection, input)
+├── main.rs         # Entry point and main flow
+├── action.rs       # Action enum (display labels, prompt colors)
+├── banner.rs       # Startup banner
+├── guake.rs        # Guake terminal integration (tab renaming)
+├── self_update.rs  # Self-update from GitHub Releases
+├── ui.rs           # Interactive prompts using inquire (selection, input, confirmation)
+└── zellij.rs       # Zellij command wrapper (parsing, arg building, execution)
 ```
 
 ### Key dependencies
@@ -34,6 +37,7 @@ src/
 - `anyhow` - Error handling
 - `clap` - CLI argument parsing (derive feature)
 - `inquire` - Interactive prompts
+- `self_update` - Self-update from GitHub Releases
 
 ## Development
 
