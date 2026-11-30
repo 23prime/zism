@@ -11,6 +11,17 @@ pub fn parse_sessions(output: &str) -> Vec<String> {
         .collect()
 }
 
+pub fn parse_exited_sessions(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .filter(|line| line.trim_end().ends_with("(EXITED - attach to resurrect)"))
+        .filter_map(|line| {
+            line.rsplit_once(" [Created ")
+                .map(|(name, _)| name.to_string())
+        })
+        .collect()
+}
+
 pub fn build_create_args(name: &str) -> Vec<String> {
     vec!["--session".to_string(), name.to_string()]
 }
@@ -27,22 +38,35 @@ pub fn build_delete_args(name: &str) -> Vec<String> {
     ]
 }
 
+pub fn build_prune_args() -> Vec<String> {
+    vec!["delete-all-sessions".to_string(), "-y".to_string()]
+}
+
 pub fn list_sessions() -> Result<Vec<String>> {
+    Ok(parse_sessions(&run_list_sessions(&["--short"])?))
+}
+
+pub fn list_exited_sessions() -> Result<Vec<String>> {
+    Ok(parse_exited_sessions(&run_list_sessions(&[])?))
+}
+
+fn run_list_sessions(extra_args: &[&str]) -> Result<String> {
     let output = Command::new("zellij")
-        .args(["list-sessions", "--short", "--no-formatting"])
+        .arg("list-sessions")
+        .args(extra_args)
+        .arg("--no-formatting")
         .output()
         .context("Failed to run zellij. Is it installed?")?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         if stderr.contains("No active zellij sessions found") {
-            return Ok(Vec::new());
+            return Ok(String::new());
         }
         bail!("zellij list-sessions failed: {stderr}");
     }
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    Ok(parse_sessions(&stdout))
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// Creates a new Zellij session via `Command::exec()`, which replaces the
@@ -80,6 +104,19 @@ pub fn delete_session(name: &str) -> Result<()> {
 
     if !status.success() {
         bail!("Failed to delete session '{name}'");
+    }
+
+    Ok(())
+}
+
+pub fn prune_sessions() -> Result<()> {
+    let status = Command::new("zellij")
+        .args(build_prune_args())
+        .status()
+        .context("Failed to run zellij delete-all-sessions")?;
+
+    if !status.success() {
+        bail!("Failed to prune sessions");
     }
 
     Ok(())
@@ -132,5 +169,44 @@ mod tests {
     fn build_delete_args_returns_correct_args() {
         let args = build_delete_args("my-session");
         assert_eq!(args, vec!["delete-session", "-f", "my-session"]);
+    }
+
+    #[test]
+    fn parse_exited_sessions_returns_exited_session_names() {
+        let output = "old-project [Created 2days ago] (EXITED - attach to resurrect)\n";
+        let sessions = parse_exited_sessions(output);
+        assert_eq!(sessions, vec!["old-project"]);
+    }
+
+    #[test]
+    fn parse_exited_sessions_skips_running_sessions() {
+        let output = "work [Created 1day ago] \n\
+                      zism [Created 5m ago] (current)\n\
+                      old-project [Created 2days ago] (EXITED - attach to resurrect)\n";
+        let sessions = parse_exited_sessions(output);
+        assert_eq!(sessions, vec!["old-project"]);
+    }
+
+    #[test]
+    fn parse_exited_sessions_keeps_brackets_in_session_name() {
+        let output = "a [b] [Created 2days ago] (EXITED - attach to resurrect)\n";
+        let sessions = parse_exited_sessions(output);
+        assert_eq!(sessions, vec!["a [b]"]);
+    }
+
+    #[test]
+    fn parse_exited_sessions_ignores_marker_in_running_session_name() {
+        let output = "x (EXITED - attach to resurrect) [Created 1day ago] \n";
+        assert!(parse_exited_sessions(output).is_empty());
+    }
+
+    #[test]
+    fn parse_exited_sessions_returns_empty_for_empty_input() {
+        assert!(parse_exited_sessions("").is_empty());
+    }
+
+    #[test]
+    fn build_prune_args_returns_correct_args() {
+        assert_eq!(build_prune_args(), vec!["delete-all-sessions", "-y"]);
     }
 }

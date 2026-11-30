@@ -6,6 +6,7 @@ pub enum Action {
     CreateWithDir,
     Attach,
     Delete,
+    Prune,
     Exit,
 }
 
@@ -16,6 +17,7 @@ impl std::fmt::Display for Action {
             Action::CreateWithDir => write!(f, "Create new session with directory"),
             Action::Attach => write!(f, "Attach to session"),
             Action::Delete => write!(f, "Delete session"),
+            Action::Prune => write!(f, "Prune sessions"),
             Action::Exit => write!(f, "Exit"),
         }
     }
@@ -26,7 +28,7 @@ impl Action {
         match self {
             Action::Create | Action::CreateWithDir => Color::LightGreen,
             Action::Attach => Color::LightCyan,
-            Action::Delete => Color::LightRed,
+            Action::Delete | Action::Prune => Color::LightRed,
             Action::Exit => Color::White,
         }
     }
@@ -35,7 +37,7 @@ impl Action {
         match self {
             Action::Create | Action::CreateWithDir => Color::DarkGreen,
             Action::Attach => Color::DarkCyan,
-            Action::Delete => Color::DarkRed,
+            Action::Delete | Action::Prune => Color::DarkRed,
             Action::Exit => Color::DarkGrey,
         }
     }
@@ -135,5 +137,20 @@ mod tests {
     #[test]
     fn action_highlight_color_returns_dark_red_for_delete() {
         assert_eq!(Action::Delete.highlight_color(), Color::DarkRed);
+    }
+
+    #[test]
+    fn action_display_prune() {
+        assert_eq!(Action::Prune.to_string(), "Prune sessions");
+    }
+
+    #[test]
+    fn action_color_returns_light_red_for_prune() {
+        assert_eq!(Action::Prune.color(), Color::LightRed);
+    }
+
+    #[test]
+    fn action_highlight_color_returns_dark_red_for_prune() {
+        assert_eq!(Action::Prune.highlight_color(), Color::DarkRed);
     }
 }

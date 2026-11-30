@@ -43,6 +43,7 @@ You will be prompted to select an action:
 - **Create new session with directory** — Create a session from a directory (with TAB completion)
 - **Attach to session** — Attach to an existing session
 - **Delete session** — Delete existing sessions
+- **Prune sessions** — Delete all exited sessions after confirmation (running sessions are kept)
 
 ### Options
 
