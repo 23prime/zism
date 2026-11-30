@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use inquire::ui::{Attributes, Color, RenderConfig, StyleSheet};
 use inquire::validator::Validation;
 use inquire::{Autocomplete, CustomUserError, Select, Text};
@@ -53,18 +53,7 @@ pub fn select_action(has_sessions: bool) -> Result<Action> {
     Ok(action)
 }
 
-pub fn select_session(sessions: &[String], action: Action) -> Result<String> {
-    if sessions.is_empty() {
-        bail!("No sessions available to select.");
-    }
-    let session = Select::new("Select a session:", sessions.to_vec())
-        .with_render_config(action.render_config())
-        .with_vim_mode(true)
-        .prompt()?;
-    Ok(session)
-}
-
-pub fn select_session_optional(sessions: &[String], action: Action) -> Result<Option<String>> {
+pub fn select_session(sessions: &[String], action: Action) -> Result<Option<String>> {
     if sessions.is_empty() {
         return Ok(None);
     }
@@ -75,11 +64,11 @@ pub fn select_session_optional(sessions: &[String], action: Action) -> Result<Op
     Ok(answer)
 }
 
-pub fn input_session_name(action: Action) -> Result<String> {
+pub fn input_session_name(action: Action) -> Result<Option<String>> {
     let name = Text::new("Enter new session name:")
         .with_render_config(action.render_config())
         .with_validator(|input: &str| Ok(validate_session_name(input)))
-        .prompt()?;
+        .prompt_skippable()?;
     Ok(name)
 }
 
@@ -209,7 +198,7 @@ impl Autocomplete for DirCompleter {
     }
 }
 
-pub fn input_directory(page_size: usize, action: Action) -> Result<PathBuf> {
+pub fn input_directory(page_size: usize, action: Action) -> Result<Option<PathBuf>> {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
     let input = Text::new("Directory (TAB to complete):")
         .with_render_config(action.render_config())
@@ -225,10 +214,9 @@ pub fn input_directory(page_size: usize, action: Action) -> Result<PathBuf> {
             }
         })
         .with_help_message("Type a path relative to ~ and press TAB to complete")
-        .prompt()?;
+        .prompt_skippable()?;
 
-    let input = input.trim_end_matches('/');
-    Ok(home.join(input))
+    Ok(input.map(|input| home.join(input.trim_end_matches('/'))))
 }
 
 #[cfg(test)]
@@ -260,8 +248,8 @@ mod tests {
     }
 
     #[test]
-    fn select_session_optional_returns_none_when_empty() {
-        let result = select_session_optional(&[], Action::Delete).unwrap();
+    fn select_session_returns_none_when_empty() {
+        let result = select_session(&[], Action::Delete).unwrap();
         assert_eq!(result, None);
     }
 

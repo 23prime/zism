@@ -64,7 +64,9 @@ fn run(args: &Args) -> Result<()> {
 
         match ui::select_action(has_sessions)? {
             Action::Create => {
-                let name = ui::input_session_name(Action::Create)?;
+                let Some(name) = ui::input_session_name(Action::Create)? else {
+                    continue;
+                };
                 if args.guake && guake::is_inside_guake() {
                     guake::rename_tab(&name)?;
                 }
@@ -72,7 +74,9 @@ fn run(args: &Args) -> Result<()> {
                 break;
             }
             Action::CreateWithDir => {
-                let cwd = ui::input_directory(args.page_size, Action::CreateWithDir)?;
+                let Some(cwd) = ui::input_directory(args.page_size, Action::CreateWithDir)? else {
+                    continue;
+                };
                 let name = cwd
                     .file_name()
                     .map(|n| n.to_string_lossy().to_string())
@@ -84,7 +88,9 @@ fn run(args: &Args) -> Result<()> {
                 break;
             }
             Action::Attach => {
-                let session = ui::select_session(&sessions, Action::Attach)?;
+                let Some(session) = ui::select_session(&sessions, Action::Attach)? else {
+                    continue;
+                };
                 if args.guake && guake::is_inside_guake() {
                     guake::rename_tab(&session)?;
                 }
@@ -96,7 +102,7 @@ fn run(args: &Args) -> Result<()> {
                 if sessions.is_empty() {
                     break;
                 }
-                let Some(session) = ui::select_session_optional(&sessions, Action::Delete)? else {
+                let Some(session) = ui::select_session(&sessions, Action::Delete)? else {
                     break;
                 };
                 zellij::delete_session(&session)?;
